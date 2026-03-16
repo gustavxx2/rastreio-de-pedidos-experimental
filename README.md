@@ -122,4 +122,4 @@ O sistema inclui:
 
 ## 📝 Licença
 
-Este projeto é apenas para fins educacionais e demonstrativos.
+Este projeto está em processo de desenvolvimento 
