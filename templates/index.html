@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rastreio Express - Acompanhe seus Pedidos</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark: #1f2937;
+            --gray: #6b7280;
+            --light: #f3f4f6;
+            --white: #ffffff;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: var(--white);
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .search-box {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .search-box h2 {
+            color: var(--dark);
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+
+        .search-input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-input-group input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .search-input-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .search-input-group button {
+            padding: 15px 30px;
+            background: var(--primary);
+            color: var(--white);
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .search-input-group button:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .result-box {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            display: none;
+        }
+
+        .result-box.active {
+            display: block;
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .pedido-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #f3f4f6;
+        }
+
+        .pedido-codigo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .pedido-status {
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .status-pendente { background: #fef3c7; color: #92400e; }
+        .status-processando { background: #dbeafe; color: #1e40af; }
+        .status-enviado { background: #d1fae5; color: #065f46; }
+        .status-entregue { background: #d1fae5; color: #065f46; }
+        .status-cancelado { background: #fee2e2; color: #991b1b; }
+
+        .pedido-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .info-item {
+            padding: 15px;
+            background: #f9fafb;
+            border-radius: 12px;
+        }
+
+        .info-item label {
+            display: block;
+            color: var(--gray);
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+
+        .info-item span {
+            color: var(--dark);
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #e5e7eb;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 25px;
+        }
+
+        .timeline-item:last-child {
+            padding-bottom: 0;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -26px;
+            top: 0;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 3px solid var(--white);
+            box-shadow: 0 0 0 2px var(--primary);
+        }
+
+        .timeline-item:first-child .timeline-dot {
+            width: 20px;
+            height: 20px;
+            left: -28px;
+            background: var(--secondary);
+            box-shadow: 0 0 0 2px var(--secondary);
+        }
+
+        .timeline-content {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 12px;
+        }
+
+        .timeline-status {
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 5px;
+        }
+
+        .timeline-desc {
+            color: var(--gray);
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .timeline-local {
+            color: var(--primary);
+            font-size: 0.85rem;
+        }
+
+        .timeline-date {
+            color: var(--gray);
+            font-size: 0.8rem;
+            margin-top: 5px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-box {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            display: none;
+        }
+
+        .error-box.active {
+            display: block;
+        }
+
+        .error-box i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .api-info {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 12px;
+            color: var(--white);
+        }
+
+        .api-info h3 {
+            margin-bottom: 10px;
+        }
+
+        .api-info code {
+            background: rgba(0,0,0,0.2);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 600px) {
+            .pedido-info {
+                grid-template-columns: 1fr;
+            }
+            
+            .search-input-group {
+                flex-direction: column;
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-shipping-fast"></i> Rastreio Express</h1>
+            <p>Acompanhe seus pedidos em tempo real</p>
+        </div>
+
+        <div class="search-box">
+            <h2><i class="fas fa-search"></i> Rastrear Pedido</h2>
+            <div class="search-input-group">
+                <input type="text" id="codigoPedido" placeholder="Digite o código de rastreio...">
+                <button onclick="rastrearPedido()">Rastrear</button>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Buscando informações do pedido...</p>
+        </div>
+
+        <div class="error-box" id="errorBox">
+            <i class="fas fa-exclamation-circle"></i>
+            <p id="errorMessage">Pedido não encontrado</p>
+        </div>
+
+        <div class="result-box" id="resultBox">
+            <div class="pedido-header">
+                <div class="pedido-codigo" id="pedidoCodigo">---</div>
+                <div class="pedido-status" id="pedidoStatus">---</div>
+            </div>
+
+            <div class="pedido-info">
+                <div class="info-item">
+                    <label>Cliente</label>
+                    <span id="pedidoCliente">---</span>
+                </div>
+                <div class="info-item">
+                    <label>Produto</label>
+                    <span id="pedidoProduto">---</span>
+                </div>
+                <div class="info-item">
+                    <label>Loja</label>
+                    <span id="pedidoLoja">---</span>
+                </div>
+                <div class="info-item">
+                    <label>Valor</label>
+                    <span id="pedidoValor">---</span>
+                </div>
+                <div class="info-item">
+                    <label>Data do Pedido</label>
+                    <span id="pedidoData">---</span>
+                </div>
+                <div class="info-item">
+                    <label>Última Atualização</label>
+                    <span id="pedidoUltimaAtualizacao">---</span>
+                </div>
+            </div>
+
+            <h3 style="margin-bottom: 15px; color: var(--dark);"><i class="fas fa-history"></i> Histórico de Rastreamento</h3>
+            <div class="timeline" id="timeline">
+                <!-- Timeline será preenchida via JavaScript -->
+            </div>
+        </div>
+
+        <div class="api-info">
+            <h3><i class="fas fa-plug"></i> API Disponível</h3>
+            <p>Endpoints disponíveis:</p>
+            <ul style="margin: 10px 0 0 20px;">
+                <li><code>GET /api/rastrear/<codigo></code> - Rastrear pedido</li>
+                <li><code>GET /api/pedidos</code> - Listar todos os pedidos</li>
+                <li><code>POST /api/pedidos</code> - Criar novo pedido</li>
+                <li><code>PUT /api/pedidos/<codigo>/atualizar</code> - Atualizar status</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        async function rastrearPedido() {
+            const codigo = document.getElementById('codigoPedido').value.trim();
+            
+            if (!codigo) {
+                alert('Por favor, digite um código de rastreio');
+                return;
+            }
+
+            // Mostrar loading
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('resultBox').classList.remove('active');
+            document.getElementById('errorBox').classList.remove('active');
+
+            try {
+                const response = await fetch(`/api/rastrear/${codigo}`);
+                const data = await response.json();
+
+                document.getElementById('loading').classList.remove('active');
+
+                if (!response.ok) {
+                    document.getElementById('errorMessage').textContent = data.erro || 'Erro ao buscar pedido';
+                    document.getElementById('errorBox').classList.add('active');
+                    return;
+                }
+
+                // Preencher dados do pedido
+                document.getElementById('pedidoCodigo').textContent = data.pedido.codigo_rastreio;
+                document.getElementById('pedidoCliente').textContent = data.pedido.cliente;
+                document.getElementById('pedidoProduto').textContent = data.pedido.produto;
+                document.getElementById('pedidoLoja').textContent = data.pedido.loja;
+                document.getElementById('pedidoValor').textContent = `R$ ${parseFloat(data.pedido.valor).toFixed(2)}`;
+                document.getElementById('pedidoData').textContent = formatarData(data.pedido.data_criacao);
+                document.getElementById('pedidoUltimaAtualizacao').textContent = formatarData(data.pedido.ultima_atualizacao);
+
+                // Status com cor
+                const statusEl = document.getElementById('pedidoStatus');
+                statusEl.textContent = data.pedido.status;
+                statusEl.className = 'pedido-status status-' + data.pedido.status.toLowerCase();
+
+                // Preencher timeline
+                const timelineEl = document.getElementById('timeline');
+                timelineEl.innerHTML = '';
+
+                data.historico.forEach(item => {
+                    const timelineItem = document.createElement('div');
+                    timelineItem.className = 'timeline-item';
+                    timelineItem.innerHTML = `
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-status">${item.status}</div>
+                            <div class="timeline-desc">${item.descricao}</div>
+                            ${item.local ? `<div class="timeline-local"><i class="fas fa-map-marker-alt"></i> ${item.local}</div>` : ''}
+                            <div class="timeline-date">${formatarData(item.data)}</div>
+                        </div>
+                    `;
+                    timelineEl.appendChild(timelineItem);
+                });
+
+                document.getElementById('resultBox').classList.add('active');
+
+            } catch (error) {
+                document.getElementById('loading').classList.remove('active');
+                document.getElementById('errorMessage').textContent = 'Erro de conexão com o servidor';
+                document.getElementById('errorBox').classList.add('active');
+            }
+        }
+
+        function formatarData(dataString) {
+            const data = new Date(dataString);
+            return data.toLocaleString('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        // Permitir buscar ao pressionar Enter
+        document.getElementById('codigoPedido').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                rastrearPedido();
+            }
+        });
+    </script>
+</body>
+</html>
+
